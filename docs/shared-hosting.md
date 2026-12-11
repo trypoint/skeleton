@@ -1,6 +1,6 @@
 # Shared hosting
 
-Download `point-skeleton-hosting.zip` and extract it using the host's file manager. This separate archive includes production dependencies and the `public/install.php` entry point. Starting with the next release, the Packagist distribution and standard source ZIP ship with CLI setup. The server requires PHP with the selected PDO driver, HTTPS and private writable storage.
+Download `point-skeleton-hosting.zip` from the [v0.1.0-alpha.2 release](https://github.com/trypoint/skeleton/releases/tag/v0.1.0-alpha.2) and extract it using the host's file manager. This separate archive includes production dependencies and the `public/install.php` entry point. The standard Packagist package and source ZIP use CLI setup. The server requires PHP with the selected PDO driver, HTTPS and private writable storage.
 
 For a configurable DocumentRoot, point the site's root at the extracted public directory. With fixed public_html, copy only the contents of public there and set POINT_APP_ROOT in the PHP server environment to the private application directory. Keep .env, storage, vendor and optional packages outside every public root, alias and subdomain.
 
