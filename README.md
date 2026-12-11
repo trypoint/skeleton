@@ -7,7 +7,7 @@ Point Skeleton is an independent PHP application starter built on Point Framewor
 Use PHP 8.4.27 or later with PDO SQLite and mbstring, plus Composer for local dependency management.
 
 ```sh
-composer create-project trypoint/skeleton my-app
+composer create-project --no-dev trypoint/skeleton my-app
 cd my-app
 composer start
 ```
@@ -16,7 +16,7 @@ If the registry only offers prereleases, add `--stability=alpha` to `create-proj
 
 ## Run the unpublished source archive
 
-Extract `point-skeleton-source.zip` into an empty directory, then run `composer install` and `composer start` there.
+Extract `point-skeleton-source.zip` into an empty directory, then run `composer install --no-dev` and `composer start` there.
 
 Visit `http://localhost:8080/`. Setup creates a private `.env`, generates a key and applies SQLite migrations. See [environment configuration](docs/environment.md) for local overrides. To try account routes in development, set `AUTH_ENABLED=true` and visit `/register`.
 
@@ -24,6 +24,6 @@ The API health endpoint is `GET /api/v1/health`. Issue a one-day bearer token wi
 
 Database queries use prepared statements. See [SQLite and MySQL/MariaDB configuration](docs/database.md). Point Installer is optional and available in the [browser-enabled hosting profile](docs/shared-hosting.md).
 
-Run `composer check` for tests, static analysis, coding standards and advisory checks. See [shared hosting](docs/shared-hosting.md), [security policy](SECURITY.md) and [release readiness](docs/reports/RELEASE-READINESS.md).
+For development, run `composer dev:install` in the application directory to add PHPUnit, PHPStan and PHP_CodeSniffer. Then run `composer check` for tests, static analysis, coding standards and advisory checks. See [shared hosting](docs/shared-hosting.md), [security policy](SECURITY.md) and [release readiness](docs/reports/RELEASE-READINESS.md).
 
 MIT licensed.

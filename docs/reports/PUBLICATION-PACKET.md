@@ -19,7 +19,7 @@ Development account flows include registration, sign-in, logout, verification an
 
 ## Publication checks
 
-After approval, use the canonical repository and an approved commit for the proposed tag. The version derives from the Git tag. Submit the repository URL to Packagist and verify the tag resolves to the intended manifest. A disposable consumer can then run composer create-project trypoint/skeleton my-app 0.1.0-alpha.1 and composer start. For the default registry command with only prereleases, specify --stability=alpha.
+After approval, use the canonical repository and an approved commit for the proposed tag. The version derives from the Git tag. Submit the repository URL to Packagist and verify the tag resolves to the intended manifest. A disposable consumer can then run `composer create-project --no-dev trypoint/skeleton my-app 0.1.0-alpha.1` and composer start. For the default registry command with only prereleases, specify --stability=alpha.
 
 Attach the two verified ZIPs and SHA256SUMS. Check the checksums after download. Keep temporary package repository metadata out of the committed source and hosting archives.
 

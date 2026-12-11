@@ -35,6 +35,10 @@
         }
     },
     "scripts": {
+        "dev:install": [
+            "@putenv COMPOSER_NO_DEV=0",
+            "@composer install"
+        ],
         "setup": "@php bin/console app:setup",
         "start": [
             "@setup",
