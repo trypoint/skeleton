@@ -22,7 +22,7 @@ Visit `http://localhost:8080/`. Setup creates a private `.env`, generates a key 
 
 The API health endpoint is `GET /api/v1/health`. Issue a one-day bearer token with `php bin/console api:token:create alice write`. Send it in the Authorization header. `POST /api/v1/items` accepts a JSON object with a single `name` field. Reads and writes are scoped to the token owner. See the [REST API examples](docs/api.md). Revoke a token by supplying it on standard input to `php bin/console api:token:revoke`.
 
-Database queries use prepared statements. See [SQLite and MySQL/MariaDB configuration](docs/database.md). Point Installer is optional and available in the [browser-enabled hosting profile](docs/shared-hosting.md).
+Database queries use prepared statements. See [SQLite and MySQL/MariaDB configuration](docs/database.md). Starting with the next release, the standard package ships with CLI setup and the web installer is available in the separate [shared-hosting archive](docs/shared-hosting.md).
 
 For development, run `composer dev:install` in the application directory to add PHPUnit, PHPStan and PHP_CodeSniffer. Then run `composer check` for tests, static analysis, coding standards and advisory checks. See [shared hosting](docs/shared-hosting.md), [security policy](SECURITY.md) and [release readiness](docs/reports/RELEASE-READINESS.md).
 

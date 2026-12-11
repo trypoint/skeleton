@@ -15,6 +15,7 @@ import time
 
 def main():
     source = Path(__file__).resolve().parents[1]
+    assert not (source / "public/install.php").exists(), "Web installer belongs in the hosting archive."
     with tempfile.TemporaryDirectory(prefix="point-ci-") as directory:
         root = Path(directory).resolve()
         for name in ("bin", "config", "database", "docs", "public", "routes", "src", "templates", "vendor"):
@@ -72,6 +73,7 @@ def main():
                 status, content = request("/api/v1/health")
                 assert status == 200 and json.loads(content) == {"status": "ok"}
                 assert request("/api/v1/items")[0] == 401
+                assert request("/install.php")[0] == 404
                 status, specification = request('/api/openapi.json')
                 assert status == 200 and '/api/v1/items' in json.loads(specification)['paths']
                 assert request('/api/docs')[0] == 302

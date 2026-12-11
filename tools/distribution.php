@@ -53,12 +53,17 @@ if (isset($argv[2])) {
     }
 }
 
+$endpoint = $root . '/deploy/hosting/' . ($optional === null ? 'bearer.php' : 'browser.php');
+if (!is_file($endpoint)) {
+    throw new RuntimeException('Build the hosting archive from a Git checkout with the hosting entry points.');
+}
+
 $files = [
     '.editorconfig', '.env.example', '.gitattributes', '.gitignore', 'AGENTS.md',
     'CHANGELOG.md', 'CONTRIBUTING.md', 'LICENSE', 'README.md', 'SECURITY.md',
-    'composer.json', 'composer.lock', 'phpstan.neon', 'phpunit.xml',
+    'composer.json', 'composer.lock', 'phpstan.neon', 'phpunit.xml', 'deploy/nginx.conf.example',
 ];
-$runtime = ['bin', 'config', 'database', 'deploy', 'docs', 'public', 'routes', 'src', 'templates'];
+$runtime = ['bin', 'config', 'database', 'docs', 'public', 'routes', 'src', 'templates'];
 $checksums = [];
 foreach (['source', 'hosting'] as $format) {
     $name = 'point-skeleton-' . $format . '.zip';
@@ -78,8 +83,12 @@ foreach (['source', 'hosting'] as $format) {
     $profileInventory = $inventory;
     if ($format === 'hosting') {
         addTree($zip, $vendor, 'vendor', $manifest);
+        if (!$zip->addFile($endpoint, 'public/install.php')) {
+            throw new RuntimeException('Unable to bundle the hosting entry point.');
+        }
+        $manifest['public/install.php'] = hash_file('sha256', $endpoint);
         if ($optional !== null) {
-            addInstaller($zip, $optional, $root, $manifest);
+            addInstaller($zip, $optional, $manifest);
             $profileInventory[] = [
                 'name' => 'trypoint/installer',
                 'version' => '0.1.0-alpha.1',
@@ -120,7 +129,7 @@ function addTree(ZipArchive $zip, string $directory, string $prefix, array &$man
 }
 
 /** @param array<string, string> $manifest */
-function addInstaller(ZipArchive $zip, ZipArchive $source, string $root, array &$manifest): void
+function addInstaller(ZipArchive $zip, ZipArchive $source, array &$manifest): void
 {
     $entries = ['LICENSE'];
     for ($index = 0; $index < $source->numFiles; $index++) {
@@ -140,9 +149,4 @@ function addInstaller(ZipArchive $zip, ZipArchive $source, string $root, array &
         }
         $manifest[$name] = hash('sha256', $contents);
     }
-    $endpoint = file_get_contents($root . '/deploy/optional-installer.php');
-    if ($endpoint === false || !$zip->addFromString('public/install.php', $endpoint, ZipArchive::FL_OVERWRITE)) {
-        throw new RuntimeException('Unable to bundle the browser entry point.');
-    }
-    $manifest['public/install.php'] = hash('sha256', $endpoint);
 }
