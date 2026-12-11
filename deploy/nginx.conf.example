@@ -1,0 +1,14 @@
+# Put inside the TLS server block and substitute absolute paths and the PHP socket.
+root /home/account/point-app/public;
+index index.php;
+client_max_body_size 16k;
+
+location ~ /\. { deny all; }
+location / { try_files $uri $uri/ /index.php?$query_string; }
+location ~ ^/(index|install)\.php$ {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    fastcgi_param HTTPS $https;
+    fastcgi_pass unix:/run/php/php-fpm.sock;
+}
+location ~ \.php$ { return 404; }

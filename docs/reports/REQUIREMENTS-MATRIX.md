@@ -1,0 +1,30 @@
+# Original requirements reconciliation
+
+The original Point Skeleton master prompt defines SKELETON-00 through SKELETON-22. The later architectural decisions keep installer integration optional and production account routes disabled. The table keeps unfinished requirements visible within the frozen public alpha scope.
+
+| Original requirement | Candidate status | Evidence or open requirement |
+|---|---|---|
+| 00–02 Reference audit, dependencies and project foundation | Implemented and verified | Reference audit recorded. PSR-4 project, MIT, locked dependencies and unchanged Point Framework and PHP View integration. The developer setup needs no Node.js, Redis, Docker or ORM. |
+| 03–04 Environment, bootstrap and modules | Implemented and verified | phpdotenv preserves external precedence, .env and the application key. Explicit Web and REST modules use one bootstrap. |
+| 05 SQLite, MySQL and MariaDB | Implemented and verified | SQLite is the default. Live MySQL 9.7.0 and MariaDB 11.4.10 covered migrations, constraints, prepared API CRUD, rates and one-time codes. SQLite rollback and competing password resets are tested. |
+| 05 PostgreSQL | Deferred | The original requirement was conditional on verified compatibility. No adapter or PostgreSQL support claim in this candidate. |
+| 05 Repository and seeder examples | Not implemented | The current modules use prepared PDO queries directly. General migration rollback and seed commands remain unimplemented. |
+| 06 Web and frontend | Implemented but partially verified | Escaped PHP View pages and static CSS; development accounts and API examples work. Shared Web CRUD and equivalent cross-module domain services remain deferred. |
+| 07 Contextual XSS, SQL injection prevention and CSRF | Implemented and verified | PHP View text and attribute escaping, validated URL inputs, bound PDO queries, strict item field allowlist, account and installer CSRF checks. Verification applies to current routes. |
+| 07 Session security and HTTP safeguards | Implemented but partially verified | Host-only session cookies, session rotation and version revocation, secure-cookie configuration, hardened headers and trusted native HTTPS verified locally. Managed proxy, edge abuse limits and provider-specific isolation remain unverified. |
+| 08 Authentication, password hashing, verification, reset | Implemented but partially verified | Development registration, Argon2id login, rehash, logout, SMTP verification, single-use reset, generic acknowledgement and session revocation exercised. Production delivery and timing resistance, hashing cost calibration, progressive response and authentication event logging are still open. |
+| 08 MFA, recovery codes, Passkeys and Remember Me | Not implemented | Administrative MFA, TOTP/recovery codes, WebAuthn and durable login are outside the frozen alpha. |
+| 08 Account management | Not implemented | Profile editing, authenticated password and email change, deactivation, session inventory and sensitive-action reauthentication remain required before production. |
+| 09 Authorization | Implemented but partially verified | Server-side owner checks and API read/write scopes tested. General roles, permission administration and admin account controls are still unimplemented. |
+| 10 REST v1 and OpenAPI | Implemented but partially verified | Version, health, scoped item CRUD, Problem Details, JSON negotiation, pagination, filtering, rates and CORS are present. JSON and YAML OpenAPI files and opt-in development documentation routes ship. Full schema conformance, automatic token rotation and identity-provider integrations are deferred. |
+| 11 Mail | Implemented but partially verified | Symfony Mailer, SMTP, log transport, configurable sender, verification and reset messages. Local SMTP tested. External mail delivery, dedicated templates and security notifications remain pending. |
+| 12 CLI | Implemented but partially verified | Implemented setup, doctor, info, key generation, migration, serve and bearer token creation/revocation. Windows setup verified. security:check, route:list, db:rollback, db:seed, cache:clear and make:* generators are unimplemented. |
+| 13 Setup | Implemented and verified | Clean local create-project from ZIP, Composer start, SQLite initialization and idempotent reruns without Point Installer. |
+| 14–15 Shared hosting and installer | Implemented but partially verified | No server Composer or SSH required. Nginx HTTPS verified both layouts and Apache verified configurable DocumentRoot locally. Standard bearer setup or optional browser installer. Real-provider verification remains blocked by external access. |
+| 16 Optional infrastructure | Deferred | Mail is present. General PSR cache, private file storage and HTTP client integrations, scheduler and jobs remain deferred. |
+| 17 Lightweight measurements | Implemented but partially verified | Dependency size, bootstrap, PHP peak memory, HTML, JSON, SQLite and loopback HTTP measured. Bare Point and two Slim dependency sets use matched synthetic handlers. Complete reference app, Samuel and authenticated workload comparisons are deferred. |
+| 18 Automated verification | Implemented but partially verified | Windows PHP 8.4.27 and 8.5.10 checks, database and HTTP smoke and secret scanning. Linux/hosted CI and OWASP ZAP execution remain unverified. Tests use disposable state. |
+| 19 Security release gate | Blocked by external requirements | Local scoped ASVS review is recorded. No known unresolved critical/high finding in covered paths. Independent review, broader verification and production authentication requirements remain pending. |
+| 20–22 Distribution, docs, final acceptance | Implemented but partially verified | Portable source and hosting ZIPs, inventory and hashes, README and deployment docs. Hosted Git/PHP CI, public registry/tag resolution, real hosting and independent review remain external gates. |
+
+[Original reference audit](REFERENCE-AUDIT.md) · [Test evidence](TEST-RESULTS.md) · [Release decision](RELEASE-READINESS.md)

@@ -1,0 +1,15 @@
+/vendor/
+.env
+.env.*
+!/.env.example
+installer-authorization
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.log
+*.key
+*.pem
+*.pfx
+/storage/
+/.phpunit.cache/
+/dist/
