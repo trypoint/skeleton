@@ -1,26 +1,25 @@
 # Public alpha publication packet
 
-| Item | Proposed value |
+| Item | Published value |
 |---|---|
-| Package | trypoint/skeleton |
-| Tag | v0.1.0-alpha.1 |
-| GitHub release | Point Skeleton 0.1.0-alpha.1, marked as a prerelease |
-| Composer | project, PHP >=8.4.27, App PSR-4 namespace |
+| Package | [trypoint/skeleton](https://packagist.org/packages/trypoint/skeleton#v0.1.0-alpha.1) |
+| Tag | `v0.1.0-alpha.1`, pointing to commit `59e5477` |
+| GitHub release | [Point Skeleton 0.1.0-alpha.1](https://github.com/trypoint/skeleton/releases/tag/v0.1.0-alpha.1), marked as a prerelease |
+| Composer | Project package, PHP 8.4.27 or later, `App` PSR-4 namespace |
 | License | MIT |
-| Packagist repository | Canonical public Git repository URL pending maintainer confirmation. This source directory has no Git metadata. |
-| Distribution | point-skeleton-source.zip, point-skeleton-hosting.zip and SHA256SUMS |
-| Dependency inventory | DEPENDENCIES.json inside each ZIP, hashed in MANIFEST.json. The hosting inventory records the optional installer digest. |
+| Distribution | `point-skeleton-source.zip`, `point-skeleton-hosting.zip` and `SHA256SUMS` are attached to the GitHub release. |
+| Dependency inventory | Each ZIP contains `DEPENDENCIES.json`, with its hash recorded in `MANIFEST.json`. The hosting inventory records the optional installer digest. |
 
-## Draft release notes
+## Release scope
 
-Point Skeleton 0.1.0-alpha.1 is an experimental starter for PHP applications that use Point Framework and PHP View. It includes a small Web example, a versioned REST API with scoped bearer tokens, SQLite by default, verified local MySQL and MariaDB support, and a production-dependency hosting archive with optional browser setup.
+Point Skeleton 0.1.0-alpha.1 is an experimental starter for PHP applications that use Point Framework and PHP View. It includes a small web example, a versioned REST API with scoped bearer tokens, SQLite by default, verified local MySQL and MariaDB support, and a hosting archive with production dependencies and optional browser setup.
 
-Development account flows include registration, sign-in, logout, verification and password reset. Production account routes remain disabled. MFA, Passkeys, Remember Me and account management remain incomplete. PostgreSQL is deferred. This alpha has local Windows and HTTPS evidence. Hosted Linux CI, real managed hosting and independent security review remain outstanding.
+Development account flows include registration, sign-in, logout, verification and password reset. Production account routes remain disabled. MFA, Passkeys, Remember Me and account management remain incomplete. PostgreSQL is deferred. Real managed hosting and independent security review remain open.
 
-## Publication checks
+## Publication verification
 
-After approval, use the canonical repository and an approved commit for the proposed tag. The version derives from the Git tag. Submit the repository URL to Packagist and verify the tag resolves to the intended manifest. A disposable consumer can then run `composer create-project --no-dev trypoint/skeleton my-app 0.1.0-alpha.1` and composer start. For the default registry command with only prereleases, specify --stability=alpha.
+GitHub and Packagist resolve the published version to commit `59e5477`. All seven jobs passed in [GitHub Actions](https://github.com/trypoint/skeleton/actions/runs/48871812803), including the Windows and Ubuntu PHP matrix and secret scanning.
 
-Attach the two verified ZIPs and SHA256SUMS. Check the checksums after download. Keep temporary package repository metadata out of the committed source and hosting archives.
+A clean Windows consumer installed the exact version from Packagist with `composer create-project --no-dev trypoint/skeleton my-app 0.1.0-alpha.1`. The runtime dependencies occupied 3.27 MiB, and `composer start` served the health endpoint with HTTP 200. Installing the development tools with `composer dev:install` enabled `composer check`, which passed with 11 tests and 57 assertions.
 
-No Git tag, GitHub release or Packagist submission has been created. See the [release decision](RELEASE-READINESS.md).
+Verify downloaded archives against the published `SHA256SUMS`. See the [release readiness report](RELEASE-READINESS.md) for individual checks and the remaining production requirements.

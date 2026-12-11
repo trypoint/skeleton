@@ -1,13 +1,17 @@
 # Getting started
 
-After a tag is available from Composer, create a development application with:
+Install the published [v0.1.0-alpha.1 package](https://packagist.org/packages/trypoint/skeleton#v0.1.0-alpha.1) with PHP 8.4.27 or later, PDO SQLite, mbstring and Composer.
 
 ```sh
-composer create-project --no-dev trypoint/skeleton my-app
+composer create-project --no-dev trypoint/skeleton my-app 0.1.0-alpha.1
 cd my-app
 composer start
 ```
 
-With only prereleases available use `composer create-project --no-dev --stability=alpha trypoint/skeleton my-app`. From the current source ZIP, extract into an empty directory and run `composer install --no-dev` and `composer start`. Then open http://localhost:8080/.
+Open [http://localhost:8080/](http://localhost:8080/). The example API exposes `GET /api/v1/health`.
 
-Setup checks PHP, creates private storage and a missing development .env, generates an application key and applies pending SQLite migrations. Subsequent runs preserve the existing configuration and data. An explicitly configured production environment requires owner-provisioned settings.
+Setup checks PHP, creates private storage and a development `.env` when needed, generates an application key and applies pending SQLite migrations. Subsequent runs preserve the existing configuration and data. A production environment requires owner-provisioned settings.
+
+For development checks, run `composer dev:install` in the project directory to install PHPStan, PHPUnit and PHP_CodeSniffer, then run `composer check`.
+
+To install from an archive, download `point-skeleton-source.zip` from the [GitHub prerelease](https://github.com/trypoint/skeleton/releases/tag/v0.1.0-alpha.1), verify the SHA-256 checksum, and extract the ZIP into an empty directory. From that directory, run `composer install --no-dev` and `composer start`.
