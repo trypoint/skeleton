@@ -1,4 +1,20 @@
-# Public alpha publication packet
+# Publication packet
+
+## v0.1.0
+
+| Item | Published value |
+|---|---|
+| Package | [trypoint/skeleton v0.1.0](https://packagist.org/packages/trypoint/skeleton#v0.1.0) |
+| Tag | `v0.1.0` at commit `f745dc1` |
+| GitHub release | [Point Skeleton 0.1.0](https://github.com/trypoint/skeleton/releases/tag/v0.1.0) |
+| Assets | Source and shared-hosting ZIPs with published `SHA256SUMS`. Both archives passed download validation. |
+| Verified installation | `composer create-project --no-dev trypoint/skeleton my-app 0.1.0` |
+
+This release uses PHP Blueprint migrations and a neutral welcome page. The standard installation includes health and version endpoints. Items and bearer tokens are opt-in. The web installer ships in the shared-hosting ZIP.
+
+See the [upgrade guide](../upgrade.md) and [verification results](TEST-RESULTS.md#v010-verification). The alpha releases remain available as [v0.1.0-alpha.1](https://github.com/trypoint/skeleton/releases/tag/v0.1.0-alpha.1) and [v0.1.0-alpha.2](https://github.com/trypoint/skeleton/releases/tag/v0.1.0-alpha.2).
+
+## Historical v0.1.0-alpha.2 publication packet
 
 | Item | Published value |
 |---|---|

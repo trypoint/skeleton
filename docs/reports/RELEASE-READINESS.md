@@ -1,4 +1,18 @@
-# Point Skeleton v0.1.0-alpha.2 release readiness
+# Point Skeleton release readiness
+
+## v0.1.0
+
+| Classification | Decision | Evidence or blocker |
+|---|---|---|
+| Public release | PUBLISHED | GitHub and Packagist resolve `v0.1.0` to commit `f745dc1`. All seven hosted CI jobs passed. |
+| Standard installation | PASS | Packagist installation with `--no-dev` used 3.27 MiB in `vendor`. SQLite setup and the HTTP smoke tests passed for the standard profile and the opt-in Items example. |
+| Upgrade from v0.1.0-alpha.2 | PASS on local SQLite and MySQL | Existing SQLite data and token were preserved. On MySQL 9.7.0 the two items, two bearer tokens, user record and migration history were preserved. MariaDB upgrade with existing data remains unverified. |
+| Shared-hosting archive | PASS locally | The downloaded archive matched its SHA-256 checksum. Browser installation passed with configurable DocumentRoot and fixed public_html. |
+| Production readiness | BLOCKED | Real managed hosting, independent security review and production authentication requirements remain open. |
+
+The standard release uses PHP Blueprint migrations and CLI setup. The shared-hosting archive includes `public/install.php`. See the [release verification](TEST-RESULTS.md#v010-verification) and the [upgrade guide](../upgrade.md). [GitHub release](https://github.com/trypoint/skeleton/releases/tag/v0.1.0) · [Hosted CI results](https://github.com/trypoint/skeleton/actions/runs/48943091382)
+
+## Historical v0.1.0-alpha.2 release readiness
 
 | Classification | Decision | Evidence or blocker |
 |---|---|---|
