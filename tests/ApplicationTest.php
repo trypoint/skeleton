@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Config;
-use App\Module\Items;
 use App\Security\RateLimiter;
 use InvalidArgumentException;
 use PDO;
@@ -54,11 +53,16 @@ final class ApplicationTest extends TestCase
         self::assertStringContainsString('&lt;Point&gt;', (string) $web->getBody());
         self::assertSame('nosniff', $web->getHeaderLine('X-Content-Type-Options'));
         self::assertSame(200, $this->request('GET', '/api/v1/health')->getStatusCode());
+        self::assertSame(404, $this->request('GET', '/api/v1/items')->getStatusCode());
+        self::assertSame(0, (int) $this->db->query(
+            "SELECT count(*) FROM sqlite_master WHERE name IN ('items', 'api_tokens')"
+        )->fetchColumn());
         self::assertSame(400, $this->request('GET', '/', host: 'other.example')->getStatusCode());
     }
 
     public function testScopedItemMutationAndOwnership(): void
     {
+        $this->enableItemsExample();
         $write = $this->token('first', 'write');
         $read = $this->token('second', 'read');
         self::assertSame(401, $this->request('GET', '/api/v1/items')->getStatusCode());
@@ -73,6 +77,7 @@ final class ApplicationTest extends TestCase
 
     public function testExpiredAndRevokedTokensAndUnknownPropertiesAreRejected(): void
     {
+        $this->enableItemsExample();
         $expired = $this->token('fixture', 'write');
         $this->db->prepare('UPDATE api_tokens SET expires = 0 WHERE digest = ?')
             ->execute([hash('sha256', $expired)]);
@@ -119,7 +124,7 @@ final class ApplicationTest extends TestCase
         $request = $factory->createServerRequest('GET', 'http://localhost:8080/api/v1')
             ->withHeader('Accept', '*/*, application/json;q=0');
         self::assertSame(406, $this->app->handle($request)->getStatusCode());
-        $request = $factory->createServerRequest('OPTIONS', 'http://localhost:8080/api/v1/items')
+        $request = $factory->createServerRequest('OPTIONS', 'http://localhost:8080/api/v1')
             ->withHeader('Origin', 'https://other.example')
             ->withHeader('Access-Control-Request-Method', 'POST');
         self::assertSame(403, $this->app->handle($request)->getStatusCode());
@@ -129,7 +134,17 @@ final class ApplicationTest extends TestCase
     {
         $directory = $this->directory . '/database/migrations';
         mkdir($directory, 0700, true);
-        file_put_contents($directory . '/002.sql', 'CREATE TABLE temporary_record (id INTEGER); WRONG SQL;');
+        file_put_contents($directory . '/002.php', <<<'PHP'
+            <?php
+
+            use App\Database\Schema\Blueprint;
+            use App\Database\Schema\Schema;
+
+            return static function (Schema $schema): void {
+                $schema->create('temporary_record', static fn (Blueprint $table) => $table->id());
+                $schema->create('users', static fn (Blueprint $table) => $table->id());
+            };
+            PHP);
         try {
             Database::migrate($this->db, $this->directory);
             self::fail('Invalid migration unexpectedly succeeded.');
@@ -138,7 +153,7 @@ final class ApplicationTest extends TestCase
             self::assertFalse($this->db->query("SELECT name FROM sqlite_master WHERE name = 'temporary_record'")
                 ->fetchColumn());
         } finally {
-            unlink($directory . '/002.sql');
+            unlink($directory . '/002.php');
             rmdir($directory);
             rmdir(dirname($directory));
         }
@@ -173,13 +188,23 @@ final class ApplicationTest extends TestCase
             PDO::class => $this->db,
             View::class => View::fromPaths($this->root . '/templates'),
             RateLimiter::class => new RateLimiter($this->db),
-            Items::class => fn (): Items => new Items($this->db, ''),
         ]);
     }
 
-    private function config(string $root): Config
+    private function enableItemsExample(): void
     {
-        return new Config($root, ['APP_ENV' => 'testing', 'APP_KEY' => str_repeat('a', 64), 'APP_NAME' => '<Point>']);
+        Database::migrate($this->db, $this->root, true);
+        Database::migrate($this->db, $this->root, true);
+        $bootstrap = require $this->root . '/config/bootstrap.php';
+        $this->app = $bootstrap($this->config($this->root, true), $this->container());
+    }
+
+    private function config(string $root, bool $itemsExample = false): Config
+    {
+        return new Config($root, [
+            'APP_ENV' => 'testing', 'APP_KEY' => str_repeat('a', 64), 'APP_NAME' => '<Point>',
+            'API_ITEMS_EXAMPLE' => $itemsExample ? 'true' : 'false',
+        ]);
     }
 
     private function token(string $owner, string $scope): string

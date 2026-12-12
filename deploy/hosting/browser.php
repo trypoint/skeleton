@@ -54,7 +54,7 @@ try {
             Setup::run($private);
         })],
         static function () use ($config): void {
-            \App\Infrastructure\Database::connect($config)->query('SELECT 1 FROM items LIMIT 1');
+            \App\Infrastructure\Database::connect($config)->query('SELECT 1 FROM rate_limits LIMIT 1');
         },
     );
     $web = new Web(

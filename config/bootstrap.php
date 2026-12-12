@@ -6,7 +6,6 @@ use App\Config;
 use App\Http;
 use App\Infrastructure\Database;
 use App\Middleware\SecurityHeaders;
-use App\Module\Items;
 use App\Security\RateLimiter;
 use Point\App;
 use Point\Factory\AppFactory;
@@ -21,7 +20,6 @@ return static function (Config $config, ?ContainerInterface $container = null): 
         PDO::class => static fn (): PDO => Database::connect($config),
         View::class => static fn (): View => View::fromPaths($config->root . '/templates'),
         RateLimiter::class => static fn (ContainerInterface $c): RateLimiter => new RateLimiter($c->get(PDO::class)),
-        Items::class => static fn (ContainerInterface $c): Items => new Items($c->get(PDO::class), $config->basePath),
     ];
     $app = $container === null ? AppFactory::create($definitions) : AppFactory::createFromContainer($container)->withDefaults(true);
     $services = $app->getContainer();

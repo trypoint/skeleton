@@ -74,6 +74,7 @@ final readonly class Config
             $this->flag($key, false);
         }
         $this->integer('API_RATE_LIMIT', 60, 1, 10000);
+        $this->flag('API_ITEMS_EXAMPLE', false);
         $this->integer('SESSION_LIFETIME', 120, 5, 1440);
         $this->choice('SESSION_SAME_SITE', 'lax', ['lax', 'strict']);
     }
@@ -92,6 +93,11 @@ final readonly class Config
             }
         }
         return new self($root, $values);
+    }
+
+    public function itemsExample(): bool
+    {
+        return $this->flag('API_ENABLED', true) && $this->flag('API_ITEMS_EXAMPLE', false);
     }
 
     public function production(): bool

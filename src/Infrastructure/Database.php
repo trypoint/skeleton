@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure;
 
 use App\Config;
+use App\Database\Schema\Schema;
+use Closure;
 use PDO;
 use Pdo\Mysql;
 use RuntimeException;
@@ -49,20 +51,24 @@ final class Database
         return $pdo;
     }
 
-    public static function migrate(PDO $pdo, string $root): void
+    public static function migrate(PDO $pdo, string $root, bool $itemsExample = false): void
     {
         if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
-            self::migrateMysql($pdo, $root);
+            self::migrateMysql($pdo, $root, $itemsExample);
             return;
         }
 
         $pdo->exec('BEGIN IMMEDIATE');
         try {
             $version = (int) $pdo->query('PRAGMA user_version')->fetchColumn();
-            self::apply($root . '/database/migrations', $version, static function (string $sql, int $next) use ($pdo): void {
-                $pdo->exec($sql);
+            $record = static function (int $next) use ($pdo): void {
                 $pdo->exec('PRAGMA user_version = ' . $next);
-            });
+            };
+            $schema = new Schema($pdo, false);
+            self::apply($root . '/database/migrations', $version, $schema, $record);
+            if ($itemsExample) {
+                (require $root . '/examples/items/schema.php')($schema, false);
+            }
             $pdo->exec('COMMIT');
         } catch (Throwable $exception) {
             $pdo->exec('ROLLBACK');
@@ -70,7 +76,7 @@ final class Database
         }
     }
 
-    private static function migrateMysql(PDO $pdo, string $root): void
+    private static function migrateMysql(PDO $pdo, string $root, bool $itemsExample): void
     {
         $schema = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
         $name = 'point:schema:' . substr(hash('sha256', $schema), 0, 40);
@@ -82,19 +88,24 @@ final class Database
         try {
             $pdo->exec('CREATE TABLE IF NOT EXISTS point_migrations (version INT PRIMARY KEY) ENGINE=InnoDB');
             $version = (int) $pdo->query('SELECT MAX(version) FROM point_migrations')->fetchColumn();
-            self::apply($root . '/database/mysql', $version, static function (string $sql, int $next) use ($pdo): void {
-                $pdo->exec($sql);
+            $record = static function (int $next) use ($pdo): void {
                 $pdo->prepare('INSERT INTO point_migrations (version) VALUES (?)')->execute([$next]);
-            });
+            };
+            $schema = new Schema($pdo, true);
+            // Versions 1 and 2 belonged to the example in the early MySQL schema.
+            self::apply($root . '/database/mysql', max(2, $version), $schema, $record);
+            if ($itemsExample) {
+                (require $root . '/examples/items/schema.php')($schema, true);
+            }
         } finally {
             $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$name]);
         }
     }
 
-    /** @param \Closure(string, int): void $apply */
-    private static function apply(string $directory, int $version, \Closure $apply): void
+    /** @param Closure(int): void $record */
+    private static function apply(string $directory, int $version, Schema $schema, Closure $record): void
     {
-        $files = glob($directory . '/*.sql') ?: [];
+        $files = glob($directory . '/*.php') ?: [];
         if ($files === []) {
             throw new RuntimeException('Migration files are unavailable.');
         }
@@ -107,11 +118,12 @@ final class Database
             if ($next !== $version + 1) {
                 throw new RuntimeException('Migration sequence has a gap.');
             }
-            $sql = file_get_contents($file);
-            if ($sql === false || $sql === '') {
-                throw new RuntimeException('Migration is unreadable.');
+            $migration = require $file;
+            if (!$migration instanceof Closure) {
+                throw new RuntimeException('Migration must return a closure.');
             }
-            $apply($sql, $next);
+            $migration($schema);
+            $record($next);
             $version = $next;
         }
     }

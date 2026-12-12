@@ -20,7 +20,7 @@ Extract `point-skeleton-source.zip` into an empty directory, then run `composer 
 
 Visit `http://localhost:8080/`. Setup creates a private `.env`, generates a key and applies SQLite migrations. See [environment configuration](docs/environment.md) for local overrides. To try account routes in development, set `AUTH_ENABLED=true` and visit `/register`.
 
-The API health endpoint is `GET /api/v1/health`. Issue a one-day bearer token with `php bin/console api:token:create alice write`. Send it in the Authorization header. `POST /api/v1/items` accepts a JSON object with a single `name` field. Reads and writes are scoped to the token owner. See the [REST API examples](docs/api.md). Revoke a token by supplying it on standard input to `php bin/console api:token:revoke`.
+The API health endpoint is `GET /api/v1/health`. The [optional Items example](examples/items/README.md) demonstrates scoped bearer tokens and CRUD. Enable it explicitly to provision its tables and routes.
 
 Database queries use prepared statements. See [SQLite and MySQL/MariaDB configuration](docs/database.md). The standard package uses CLI setup. `public/install.php` ships only in the [shared-hosting archive](docs/shared-hosting.md).
 

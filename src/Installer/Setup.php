@@ -42,7 +42,7 @@ final class Setup
                     self::assertPrivateEntry($config->database . $suffix);
                 }
             }
-            Database::migrate(Database::connect($config), $root);
+            Database::migrate(Database::connect($config), $root, $config->itemsExample());
             return $config;
         } finally {
             fclose($lock);

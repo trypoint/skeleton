@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module;
+namespace App\Examples\Items;
 
 use App\Http;
 use HttpSoft\Message\Response;

@@ -13,12 +13,12 @@ import tempfile
 import time
 
 
-def main():
+def main(items_example: bool):
     source = Path(__file__).resolve().parents[1]
     assert not (source / "public/install.php").exists(), "Web installer belongs in the hosting archive."
     with tempfile.TemporaryDirectory(prefix="point-ci-") as directory:
         root = Path(directory).resolve()
-        for name in ("bin", "config", "database", "docs", "public", "routes", "src", "templates", "vendor"):
+        for name in ("bin", "config", "database", "docs", "examples", "public", "routes", "src", "templates", "vendor"):
             shutil.copytree(source / name, root / name)
         shutil.copyfile(source / ".env.example", root / ".env.example")
 
@@ -32,23 +32,26 @@ def main():
         }
         env["APP_URL"] = "http://" + host
         env["API_DOCS_ENABLED"] = "true"
+        env["API_ITEMS_EXAMPLE"] = "true" if items_example else "false"
         subprocess.run(["php", "bin/console", "app:setup"], check=True, cwd=root, env=env)
         dotenv = (root / ".env").read_bytes()
         database = root / "storage/database/app.sqlite"
         with closing(sqlite3.connect(database)) as db, db:
             assert db.execute("PRAGMA user_version").fetchone()[0] >= 1
-            db.execute("INSERT INTO items (owner, name) VALUES (?, ?)", ("ci", "preserved"))
+            tables = db.execute("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('items', 'api_tokens')").fetchone()
+            assert tables == (2 if items_example else 0,)
+            db.execute("INSERT INTO rate_limits (bucket, window, hits) VALUES (?, ?, ?)", ("ci", 1, 2))
 
         subprocess.run(["php", "bin/console", "app:setup"], check=True, cwd=root, env=env)
         subprocess.run(["php", "bin/console", "app:doctor"], check=True, cwd=root, env=env)
         assert (root / ".env").read_bytes() == dotenv
         with closing(sqlite3.connect(database)) as db, db:
-            assert db.execute("SELECT name FROM items WHERE owner = ?", ("ci",)).fetchone() == ("preserved",)
+            assert db.execute("SELECT hits FROM rate_limits WHERE bucket = ?", ("ci",)).fetchone() == (2,)
 
-        def request(path, authority=host):
+        def request(path, authority=host, method="GET", body=None, headers=None):
             connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
             try:
-                connection.request("GET", path, headers={"Host": authority})
+                connection.request(method, path, body=body, headers={"Host": authority, **(headers or {})})
                 response = connection.getresponse()
                 return response.status, response.read()
             finally:
@@ -72,17 +75,27 @@ def main():
                 assert status == 200 and b"Your Point application is running." in page
                 status, content = request("/api/v1/health")
                 assert status == 200 and json.loads(content) == {"status": "ok"}
-                assert request("/api/v1/items")[0] == 401
+                assert request("/api/v1/items")[0] == (401 if items_example else 404)
                 assert request("/install.php")[0] == 404
                 status, specification = request('/api/openapi.json')
-                assert status == 200 and '/api/v1/items' in json.loads(specification)['paths']
+                assert status == 200 and ("/api/v1/items" in json.loads(specification)["paths"]) == items_example
                 assert request('/api/docs')[0] == 302
                 assert request("/", "wrong.example")[0] == 400
+                if items_example:
+                    cli = ["php", "examples/items/console.php"]
+                    token = subprocess.check_output(cli + ["api:token:create", "ci", "write"], cwd=root, env=env).strip()
+                    headers = {"Authorization": "Bearer " + token.decode("ascii"), "Content-Type": "application/json"}
+                    status, item = request("/api/v1/items", method="POST", body='{"name":"fixture"}', headers=headers)
+                    assert status == 201 and json.loads(item)["name"] == "fixture"
+                    subprocess.run(cli + ["api:token:revoke"], input=token + b"\n", cwd=root, env=env, check=True)
+                    assert request("/api/v1/items", headers=headers)[0] == 401
             finally:
                 server.terminate()
                 server.wait(timeout=10)
-        print("Isolated, idempotent SQLite setup and HTTP smoke passed.")
+        profile = "items example" if items_example else "standard"
+        print(f"Isolated, idempotent SQLite setup and HTTP smoke passed for the {profile} profile.")
 
 
 if __name__ == "__main__":
-    main()
+    main(False)
+    main(True)

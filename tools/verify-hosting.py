@@ -102,7 +102,7 @@ def verify(archive, private, fixed, measure=False):
             assert call(endpoint, authorization=secret)[0] == 404
             assert call("/")[0] == 200
             assert call("/api/v1/health")[0] == 200
-            assert call("/api/v1/items")[0] == 401
+            assert call("/api/v1/items")[0] == 404
             assert call("/login")[0] == 404
             assert call("/verify-email")[0] == 404
             assert (private / "storage/database/app.sqlite").is_file()

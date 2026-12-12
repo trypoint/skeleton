@@ -19,7 +19,7 @@ final class SetupTest extends TestCase
         mkdir($root . '/database/migrations', 0700, true);
         $source = dirname(__DIR__);
         copy($source . '/.env.example', $root . '/.env.example');
-        copy($source . '/database/migrations/001.sql', $root . '/database/migrations/001.sql');
+        copy($source . '/database/migrations/001.php', $root . '/database/migrations/001.php');
 
         try {
             self::assertFalse(class_exists(\Point\Installer\Installer::class));
@@ -27,12 +27,13 @@ final class SetupTest extends TestCase
             self::assertMatchesRegularExpression('/\A[a-f0-9]{64}\z/', $config->get('APP_KEY'));
             $original = file_get_contents($root . '/.env');
             $pdo = Database::connect($config);
-            $pdo->prepare('INSERT INTO items (owner, name) VALUES (?, ?)')->execute(['fixture', 'preserved']);
+            $pdo->prepare('INSERT INTO rate_limits (bucket, window, hits) VALUES (?, ?, ?)')
+                ->execute(['fixture', 1, 2]);
             $pdo = null;
             self::assertSame($config->get('APP_KEY'), Setup::run($root)->get('APP_KEY'));
             self::assertSame($original, file_get_contents($root . '/.env'));
             $pdo = Database::connect($config);
-            self::assertSame('preserved', $pdo->query('SELECT name FROM items')->fetchColumn());
+            self::assertSame('fixture', $pdo->query('SELECT bucket FROM rate_limits')->fetchColumn());
             $pdo = null;
         } finally {
             $entries = new RecursiveIteratorIterator(

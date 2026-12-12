@@ -1,6 +1,0 @@
-CREATE TABLE IF NOT EXISTS items (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    owner VARCHAR(64) NOT NULL,
-    name VARCHAR(120) NOT NULL,
-    INDEX items_owner (owner, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin

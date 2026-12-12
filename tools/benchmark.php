@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Config;
 use App\Http;
 use App\Infrastructure\Database;
-use App\Module\Items;
 use App\Security\RateLimiter;
 use HttpSoft\Message\ResponseFactory;
 use HttpSoft\Message\ServerRequestFactory;
@@ -35,7 +34,6 @@ if ($mode === 'skeleton') {
         PDO::class => $db,
         View::class => $view,
         RateLimiter::class => new RateLimiter($db),
-        Items::class => new Items($db, ''),
     ]);
     $app = (require $root . '/config/bootstrap.php')($config, $container);
 } elseif ($mode === 'point' || $mode === 'slim') {
@@ -47,7 +45,7 @@ if ($mode === 'skeleton') {
     ));
     $app->get('/api/v1', static fn (): ResponseInterface => Http::json(['version' => 1]));
     $app->get('/api/v1/health', static function () use ($db): ResponseInterface {
-        $db->query('SELECT 1 FROM items LIMIT 1');
+        $db->query('SELECT 1 FROM rate_limits LIMIT 1');
         return Http::json(['status' => 'ok']);
     });
 } else {

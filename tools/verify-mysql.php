@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Config;
 use App\Infrastructure\Database;
-use App\Module\Items;
+use App\Examples\Items\Items;
 use App\Security\AccountTokens;
 use App\Security\RateLimiter;
 use HttpSoft\Message\Response;
@@ -39,6 +39,11 @@ $expect = static function (bool $test): void {
     }
 };
 $expect((int) $db->query('SELECT MAX(version) FROM point_migrations')->fetchColumn() === 5);
+$expect((int) $db->query(
+    "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('items', 'api_tokens')"
+)->fetchColumn() === 0);
+Database::migrate($db, $root, true);
+Database::migrate($db, $root, true);
 try {
     $db->prepare('INSERT INTO recovery_tokens (digest, user_id, purpose, expires) VALUES (?, ?, ?, ?)')
         ->execute([bin2hex(random_bytes(32)), bin2hex(random_bytes(16)), 'reset', time() + 60]);

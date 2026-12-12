@@ -8,7 +8,6 @@ use App\Infrastructure\Database;
 use App\Installer\Setup;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -29,7 +28,7 @@ $app->register('app:setup')->setCode(static function (InputInterface $input, Out
 $app->register('app:doctor')->setCode(static function (InputInterface $input, OutputInterface $output) use ($root): int {
     $config = Config::load($root);
     $db = Database::connect($config);
-    $db->query('SELECT 1 FROM items LIMIT 1');
+    $db->query('SELECT 1 FROM rate_limits LIMIT 1');
     $output->writeln('Configuration and database schema available.');
     return Command::SUCCESS;
 });
@@ -42,32 +41,9 @@ $app->register('key:generate')->setCode(static function (InputInterface $input, 
     return Command::SUCCESS;
 });
 $app->register('db:migrate')->setCode(static function (InputInterface $input, OutputInterface $output) use ($root): int {
-    Database::migrate(Database::connect(Config::load($root)), $root);
+    $config = Config::load($root);
+    Database::migrate(Database::connect($config), $root, $config->itemsExample());
     $output->writeln('Migrations complete.');
-    return Command::SUCCESS;
-});
-$app->register('api:token:create')->addArgument('owner', InputArgument::REQUIRED)->addArgument('scope', InputArgument::REQUIRED)
-    ->setCode(static function (InputInterface $input, OutputInterface $output) use ($root): int {
-        $owner = $input->getArgument('owner');
-        $scope = $input->getArgument('scope');
-        if (!is_string($owner) || !preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $owner) || !in_array($scope, ['read', 'write'], true)) {
-            return Command::INVALID;
-        }
-        $token = bin2hex(random_bytes(32));
-        $pdo = Database::connect(Config::load($root));
-        $pdo->prepare('INSERT INTO api_tokens (digest, owner, scope, expires) VALUES (?, ?, ?, ?)')
-            ->execute([hash('sha256', $token), $owner, $scope, time() + 86400]);
-        $output->writeln($token);
-        return Command::SUCCESS;
-    });
-$app->register('api:token:revoke')->setCode(static function (InputInterface $input, OutputInterface $output) use ($root): int {
-    $token = trim((string) fgets(STDIN, 128));
-    if (!preg_match('/\A[a-f0-9]{64}\z/', $token)) {
-        return Command::INVALID;
-    }
-    Database::connect(Config::load($root))->prepare('DELETE FROM api_tokens WHERE digest = ?')
-        ->execute([hash('sha256', $token)]);
-    $output->writeln('Revocation complete.');
     return Command::SUCCESS;
 });
 $app->register('serve')->setCode(static function (InputInterface $input, OutputInterface $output) use ($root): int {

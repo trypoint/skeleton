@@ -63,7 +63,7 @@ $files = [
     'CHANGELOG.md', 'CONTRIBUTING.md', 'LICENSE', 'README.md', 'SECURITY.md',
     'composer.json', 'composer.lock', 'phpstan.neon', 'phpunit.xml', 'deploy/nginx.conf.example',
 ];
-$runtime = ['bin', 'config', 'database', 'docs', 'public', 'routes', 'src', 'templates'];
+$runtime = ['bin', 'config', 'database', 'docs', 'examples', 'public', 'routes', 'src', 'templates'];
 $checksums = [];
 foreach (['source', 'hosting'] as $format) {
     $name = 'point-skeleton-' . $format . '.zip';

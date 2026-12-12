@@ -24,6 +24,7 @@
     },
     "autoload": {
         "psr-4": {
+            "App\\Examples\\Items\\": "examples/items/",
             "App\\": "src/"
         }
     },
@@ -46,7 +47,7 @@
         ],
         "test": "phpunit",
         "analyse": "phpstan analyse --no-progress",
-        "cs:check": "phpcs -n --standard=PSR12 src config public routes tests bin/console deploy tools",
+        "cs:check": "phpcs -n --standard=PSR12 src config database examples public routes tests bin/console deploy tools",
         "check": [
             "@composer validate --strict",
             "@test",

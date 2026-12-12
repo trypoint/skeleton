@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Config;
 use App\Http;
-use App\Module\Items;
 use App\Security\RateLimiter;
 use HttpSoft\Message\Response;
 use Point\App;
@@ -65,20 +64,17 @@ return static function (App $app, ContainerInterface $services, Config $config):
     });
     $app->get('/api/v1', static fn (): ResponseInterface => Http::json(['version' => 1]));
     $app->get('/api/v1/health', static function () use ($services): ResponseInterface {
-        $services->get(PDO::class)->query('SELECT 1 FROM items LIMIT 1');
+        $services->get(PDO::class)->query('SELECT 1 FROM rate_limits LIMIT 1');
         return Http::json(['status' => 'ok']);
     });
-    $items = static fn (
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $arguments
-    ): ResponseInterface => $services->get(Items::class)($request, $response, $arguments);
-    $app->map(['GET', 'POST'], '/api/v1/items', $items);
-    $app->map(['GET', 'PUT', 'DELETE'], '/api/v1/items/{id:[1-9][0-9]*}', $items);
+    if ($config->itemsExample()) {
+        (require $config->root . '/examples/items/routes.php')($app, $services, $config);
+    }
     if (!$config->production() && $config->flag('API_DOCS_ENABLED', false)) {
         $spec = static function () use ($config): ResponseInterface {
             $response = new Response();
-            $response->getBody()->write(file_get_contents($config->root . '/docs/openapi.json') ?: '{}');
+            $path = $config->itemsExample() ? '/examples/items/openapi.json' : '/docs/openapi.json';
+            $response->getBody()->write(file_get_contents($config->root . $path) ?: '{}');
             return $response->withHeader('Content-Type', 'application/json');
         };
         $app->get('/api/openapi.json', $spec);
