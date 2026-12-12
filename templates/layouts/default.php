@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Point Application</title>
+    <title>Application</title>
     <?= $this->section('styles') ?>
 </head>
 <body><main><?= $content->raw() ?></main></body>

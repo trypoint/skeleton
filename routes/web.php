@@ -12,9 +12,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 return static function (App $app, ContainerInterface $services, Config $config): void {
+    $name = $config->get('APP_NAME', 'Welcome');
     $app->get('/', static fn (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface =>
         $services->get(View::class)->render($response->withHeader('Content-Type', 'text/html; charset=UTF-8'), 'welcome', [
-            'title' => $config->get('APP_NAME', 'Point Application'),
+            'title' => $name === 'Point Application' ? 'Welcome' : $name,
             'base' => $config->basePath,
         ]));
     if (!$config->production() && $config->flag('AUTH_ENABLED', false)) {

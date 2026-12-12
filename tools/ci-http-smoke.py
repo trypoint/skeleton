@@ -33,6 +33,8 @@ def main(items_example: bool):
         env["APP_URL"] = "http://" + host
         env["API_DOCS_ENABLED"] = "true"
         env["API_ITEMS_EXAMPLE"] = "true" if items_example else "false"
+        if items_example:
+            env["APP_NAME"] = "Point Application"
         subprocess.run(["php", "bin/console", "app:setup"], check=True, cwd=root, env=env)
         dotenv = (root / ".env").read_bytes()
         database = root / "storage/database/app.sqlite"
@@ -72,7 +74,7 @@ def main(items_example: bool):
                 else:
                     raise RuntimeError("PHP HTTP server did not start.")
                 status, page = request("/")
-                assert status == 200 and b"Your Point application is running." in page
+                assert status == 200 and b"<h1>Welcome</h1>" in page and b"The application is running." in page
                 status, content = request("/api/v1/health")
                 assert status == 200 and json.loads(content) == {"status": "ok"}
                 assert request("/api/v1/items")[0] == (401 if items_example else 404)

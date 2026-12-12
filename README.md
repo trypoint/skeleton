@@ -1,18 +1,18 @@
 # Point Skeleton
 
-Point Skeleton is an independent PHP application starter built on Point Framework and PHP View. It uses explicit configuration and a small example with SQLite by default and optional MySQL or MariaDB. **Experimental alpha.** Production account routes are disabled. See the [release report](docs/reports/RELEASE-READINESS.md) for the remaining acceptance gates.
+Point Skeleton is an independent PHP application starter built on Point Framework and PHP View. It uses explicit configuration and a small example with SQLite by default and optional MySQL or MariaDB. Production account routes are disabled. See the [release report](docs/reports/RELEASE-READINESS.md) for the remaining acceptance gates.
 
-## Install the alpha from Packagist
+## Install from Packagist
 
 Use PHP 8.4.27 or later with PDO SQLite and mbstring, plus Composer for local dependency management.
 
 ```sh
-composer create-project --no-dev trypoint/skeleton my-app 0.1.0-alpha.2
+composer create-project --no-dev trypoint/skeleton my-app 0.1.0
 cd my-app
 composer start
 ```
 
-The Packagist installation was verified on Windows with PHP 8.5.10. It used 3.27 MiB in `vendor` and passed the SQLite setup and HTTP smoke tests. See the [release verification](docs/reports/RELEASE-READINESS.md#packagist-installation).
+For an existing alpha project, see the [upgrade guide](docs/upgrade.md).
 
 ## Run the source archive
 
