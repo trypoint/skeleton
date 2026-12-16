@@ -72,13 +72,11 @@ jobs:
           php ../tools/verify-archive.php point-skeleton-source.zip
           php ../tools/verify-archive.php point-skeleton-hosting.zip
       - run: python3 tools/verify-hosting.py dist/point-skeleton-hosting.zip
-      - name: Install TLS servers and PHP FastCGI
+      - name: Check FastCGI and install TLS servers
         run: |
-          if ! test -x /usr/bin/php-cgi8.5; then
-            sudo add-apt-repository --yes --no-update ppa:ondrej/php
-          fi
+          /usr/bin/php-cgi8.5 -v
           sudo apt-get update
-          sudo apt-get install -y apache2 nginx php8.5-cgi php8.5-sqlite3 php8.5-mbstring
+          sudo apt-get install -y apache2 nginx
       - run: |
           archive=dist/point-skeleton-hosting.zip
           python3 tools/verify-apache.py "$archive" /usr/sbin/apache2 /usr/bin/openssl "$(command -v php)" /usr/bin/php-cgi8.5
