@@ -7,7 +7,7 @@ Point Skeleton is an independent PHP application starter built on Point Framewor
 Use PHP 8.4.27 or later with PDO SQLite and mbstring, plus Composer for local dependency management.
 
 ```sh
-composer create-project --no-dev trypoint/skeleton my-app 0.1.0
+composer create-project --no-dev trypoint/skeleton my-app 0.2.0
 cd my-app
 composer start
 ```

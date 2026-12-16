@@ -19,7 +19,7 @@ if (PHP_VERSION_ID < 80427) {
 
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
-$app = new Application('Point Skeleton', '0.1.0');
+$app = new Application('Point Skeleton', '0.2.0');
 $app->setCatchExceptions(false);
 $app->register('app:setup')->setCode(static function (InputInterface $input, OutputInterface $output) use ($root): int {
     Setup::run($root);

@@ -1,9 +1,9 @@
 # Getting started
 
-Install the published [v0.1.0 package](https://packagist.org/packages/trypoint/skeleton#v0.1.0) with PHP 8.4.27 or later, PDO SQLite, mbstring and Composer.
+Install the published [v0.2.0 package](https://packagist.org/packages/trypoint/skeleton#v0.2.0) with PHP 8.4.27 or later, PDO SQLite, mbstring and Composer.
 
 ```sh
-composer create-project --no-dev trypoint/skeleton my-app 0.1.0
+composer create-project --no-dev trypoint/skeleton my-app 0.2.0
 cd my-app
 composer start
 ```
@@ -18,4 +18,4 @@ The standard Packagist package and source ZIP use CLI setup. `public/install.php
 
 For development checks, run `composer dev:install` in the project directory to install PHPStan, PHPUnit and PHP_CodeSniffer, then run `composer check`.
 
-To install from an archive, download `point-skeleton-source.zip` from the [GitHub release](https://github.com/trypoint/skeleton/releases/tag/v0.1.0), verify the SHA-256 checksum, and extract the ZIP into an empty directory. From that directory, run `composer install --no-dev` and `composer start`.
+To install from an archive, download `point-skeleton-source.zip` from the [GitHub release](https://github.com/trypoint/skeleton/releases/tag/v0.2.0), verify the SHA-256 checksum, and extract the ZIP into an empty directory. From that directory, run `composer install --no-dev` and `composer start`.

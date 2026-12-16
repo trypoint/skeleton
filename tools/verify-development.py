@@ -41,7 +41,7 @@ def verify(archive, php, composer, mailpit):
         "type": "package",
         "package": {
             "name": "trypoint/skeleton",
-            "version": "0.1.0-alpha.1",
+            "version": "0.2.0",
             "type": "project",
             "dist": {"type": "zip", "url": src.as_posix(), "shasum": hashlib.sha1(src.read_bytes()).hexdigest()},
         },
@@ -51,7 +51,7 @@ def verify(archive, php, composer, mailpit):
         app = root / "app"
         subprocess.run([
             php, composer, "create-project", "--no-interaction", "--repository=" + metadata,
-            "trypoint/skeleton", str(app), "0.1.0-alpha.1",
+            "trypoint/skeleton", str(app), "0.2.0",
         ], cwd=root, check=True)
         for command in (["setup"], ["setup"]):
             subprocess.run([php, composer, *command], cwd=app, check=True)
