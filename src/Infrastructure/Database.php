@@ -87,13 +87,20 @@ final class Database
         }
         try {
             $pdo->exec('CREATE TABLE IF NOT EXISTS point_migrations (version INT PRIMARY KEY) ENGINE=InnoDB');
-            $version = (int) $pdo->query('SELECT MAX(version) FROM point_migrations')->fetchColumn();
+            // The optional legacy Items migrations (1 and 2) predate the core schema.
+            $version = 2;
+            $history = $pdo->query('SELECT version FROM point_migrations WHERE version >= 3 ORDER BY version');
+            foreach ($history->fetchAll(PDO::FETCH_COLUMN) as $applied) {
+                if ((int) $applied !== $version + 1) {
+                    throw new RuntimeException('MySQL migration history has a gap.');
+                }
+                $version = (int) $applied;
+            }
             $record = static function (int $next) use ($pdo): void {
                 $pdo->prepare('INSERT INTO point_migrations (version) VALUES (?)')->execute([$next]);
             };
             $schema = new Schema($pdo, true);
-            // Versions 1 and 2 belonged to the example in the early MySQL schema.
-            self::apply($root . '/database/mysql', max(2, $version), $schema, $record);
+            self::apply($root . '/database/mysql', $version, $schema, $record);
             if ($itemsExample) {
                 (require $root . '/examples/items/schema.php')($schema, true);
             }

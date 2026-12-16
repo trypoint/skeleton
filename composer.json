@@ -53,6 +53,7 @@
             "@test",
             "@analyse",
             "@cs:check",
+            "@php bin/console i18n:check",
             "@composer audit"
         ]
     }

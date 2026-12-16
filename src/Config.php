@@ -81,6 +81,12 @@ final readonly class Config
 
     public static function load(string $root): self
     {
+        return new self($root, self::environmentValues($root));
+    }
+
+    /** @return array<string, string> */
+    public static function environmentValues(string $root): array
+    {
         $repository = RepositoryBuilder::createWithDefaultAdapters()
             ->addReader(PutenvAdapter::class)->immutable()->make();
         $keys = array_keys(Dotenv::parse(file_get_contents($root . '/.env.example') ?: ''));
@@ -92,7 +98,7 @@ final readonly class Config
                 $values[$key] = $value;
             }
         }
-        return new self($root, $values);
+        return $values;
     }
 
     public function itemsExample(): bool

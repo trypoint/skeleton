@@ -42,6 +42,15 @@ if (isset($argv[2])) {
         throw new RuntimeException('Unable to read the optional installer archive.');
     }
     $package = json_decode((string) $optional->getFromName('composer.json'), true, flags: JSON_THROW_ON_ERROR);
+    $installerVersion = $package['version'] ?? null;
+    if ($installerVersion === null) {
+        $changelog = (string) $optional->getFromName('CHANGELOG.md');
+        preg_match('/^##\s+\[?v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\]?(?:\s|$)/m', $changelog, $release);
+        $installerVersion = $release[1] ?? null;
+    }
+    if (!is_string($installerVersion) || !preg_match('/\Av?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\z/', $installerVersion)) {
+        throw new RuntimeException('Cannot determine the installer release version.');
+    }
     $dotenv = array_column($inventory, 'version', 'name')['vlucas/phpdotenv'] ?? '';
     if (
         ($package['name'] ?? '') !== 'trypoint/installer'
@@ -63,7 +72,7 @@ $files = [
     'CHANGELOG.md', 'CONTRIBUTING.md', 'LICENSE', 'README.md', 'SECURITY.md',
     'composer.json', 'composer.lock', 'phpstan.neon', 'phpunit.xml', 'deploy/nginx.conf.example',
 ];
-$runtime = ['bin', 'config', 'database', 'docs', 'examples', 'public', 'routes', 'src', 'templates'];
+$runtime = ['bin', 'config', 'database', 'docs', 'examples', 'lang', 'public', 'routes', 'src', 'templates'];
 $checksums = [];
 foreach (['source', 'hosting'] as $format) {
     $name = 'point-skeleton-' . $format . '.zip';
@@ -91,7 +100,7 @@ foreach (['source', 'hosting'] as $format) {
             addInstaller($zip, $optional, $manifest);
             $profileInventory[] = [
                 'name' => 'trypoint/installer',
-                'version' => '0.1.0-alpha.1',
+                'version' => $installerVersion,
                 'license' => ['MIT'],
                 'source-archive-sha256' => $expected,
             ];

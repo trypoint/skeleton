@@ -1,4 +1,4 @@
-"""Smoke-test the extracted Skeleton with local Apache TLS and PHP FastCGI on Windows."""
+"""Smoke-test the extracted Skeleton with local Apache TLS and PHP FastCGI on Windows or Ubuntu."""
 
 import os
 from pathlib import Path
@@ -42,6 +42,12 @@ def verify(root, archive, apache, openssl, php, cgi):
     apache_root = Path(apache).resolve().parent.parent.as_posix()
     modules = ("authz_core", "dir", "mime", "rewrite", "ssl", "proxy", "proxy_fcgi", "setenvif")
     loads = "\n".join(f'LoadModule {name}_module modules/mod_{name}.so' for name in modules)
+    if os.name != "nt":
+        apache_root = root.as_posix()
+        modules = ("mpm_event", "socache_shmcb", *modules)
+        loads = '\n'.join(f'LoadModule {name}_module /usr/lib/apache2/modules/mod_{name}.so'
+                          for name in modules)
+        loads += '\nTypesConfig /etc/mime.types'
     config = root / "httpd.conf"
     config.write_text(f"""
     ServerRoot "{apache_root}"
@@ -72,6 +78,16 @@ def verify(root, archive, apache, openssl, php, cgi):
         [apache, "-X", "-f", config.as_posix()], stdout=log, stderr=log, cwd=root,
     ) as server:
         try:
+            for _ in range(150):
+                if backend.poll() is not None:
+                    raise RuntimeError("PHP FastCGI exited during startup.")
+                try:
+                    with socket.create_connection(("127.0.0.1", worker), timeout=0.2):
+                        break
+                except OSError:
+                    time.sleep(0.1)
+            else:
+                raise RuntimeError("PHP FastCGI did not start.")
             context = ssl.create_default_context(cafile=str(cert))
             for _ in range(100):
                 if server.poll() is not None:

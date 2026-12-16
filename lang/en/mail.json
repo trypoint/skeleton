@@ -1,0 +1,4 @@
+{
+  "account-code-subject": "Point Skeleton account code",
+  "account-code-body": "Enter this code within 30 minutes at {url}:\n\n{code}"
+}

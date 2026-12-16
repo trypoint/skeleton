@@ -41,7 +41,7 @@ if ($mode === 'skeleton') {
     $app->get('/', static fn (): ResponseInterface => $view->render(
         (new ResponseFactory())->createResponse(),
         'welcome',
-        ['title' => 'Welcome', 'base' => ''],
+        ['title' => 'Welcome', 'message' => 'The application is running.', 'base' => ''],
     ));
     $app->get('/api/v1', static fn (): ResponseInterface => Http::json(['version' => 1]));
     $app->get('/api/v1/health', static function () use ($db): ResponseInterface {

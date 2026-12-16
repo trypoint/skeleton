@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Config;
+use App\I18n\Catalog;
+use App\I18n\PluralRules;
+use App\I18n\Translator;
 use App\Security\RateLimiter;
 use InvalidArgumentException;
 use PDO;
@@ -51,6 +54,8 @@ final class ApplicationTest extends TestCase
         $web = $this->request('GET', '/');
         self::assertSame(200, $web->getStatusCode());
         self::assertStringContainsString('&lt;Point&gt;', (string) $web->getBody());
+        self::assertSame('en', $web->getHeaderLine('Content-Language'));
+        self::assertSame('Accept-Language', $web->getHeaderLine('Vary'));
         self::assertSame('nosniff', $web->getHeaderLine('X-Content-Type-Options'));
         self::assertSame(200, $this->request('GET', '/api/v1/health')->getStatusCode());
         self::assertSame(404, $this->request('GET', '/api/v1/items')->getStatusCode());
@@ -73,6 +78,50 @@ final class ApplicationTest extends TestCase
         self::assertSame(200, $this->request('GET', $path, $write)->getStatusCode());
         self::assertSame(404, $this->request('GET', $path, $read)->getStatusCode());
         self::assertSame(204, $this->request('DELETE', $path, $write)->getStatusCode());
+    }
+
+    public function testWildcardRespectsExplicitWeights(): void
+    {
+        $catalog = new Catalog($this->root . '/lang', 'en');
+        self::assertSame('ro', $catalog->translator('en;q=0.1, *;q=1')->locale);
+        self::assertSame('ro', $catalog->translator('*;q=1, en;q=0, ro;q=0.5')->locale);
+    }
+
+    public function testMissingRequiredMessagesAndIncompletePluralsFailValidation(): void
+    {
+        $dir = $this->directory . '/en';
+        mkdir($dir);
+        try {
+            copy($this->root . '/lang/en/locale.json', $dir . '/locale.json');
+            file_put_contents($dir . '/messages.json', '{"items":{"one":"Hello","other":"Hello {name}"}}');
+            $errors = (new Catalog($this->directory, 'en'))->check()['errors'];
+            self::assertContains('en: missing or invalid required message mail.account-code-body.', $errors);
+            self::assertContains('en: incompatible message or placeholders for messages.items.', $errors);
+        } finally {
+            unlink($dir . '/messages.json');
+            unlink($dir . '/locale.json');
+            rmdir($dir);
+        }
+    }
+
+    public function testIntegerPluralizationUsesTheLocaleOfTheMessage(): void
+    {
+        $rules = new PluralRules($this->root . '/lang/_cardinals.json');
+        $translator = new Translator('ro', 'ltr', [
+            'ro' => ['messages.results' => [
+                'one' => '{count} rezultat',
+                'few' => '{count} rezultate',
+                'other' => '{count} de rezultate',
+            ]],
+            'en' => ['messages.fallback' => ['one' => '{count} result', 'other' => '{count} results']],
+        ], $rules);
+
+        self::assertSame('1 rezultat', $translator->plural('messages.results', 1));
+        self::assertSame('2 rezultate', $translator->plural('messages.results', 2));
+        self::assertSame('20 de rezultate', $translator->plural('messages.results', 20));
+        self::assertSame('0 results', $translator->plural('messages.fallback', 0));
+        self::assertSame('two', $rules->category('ar', 2));
+        self::assertSame('other', $rules->category('ja', 1));
     }
 
     public function testExpiredAndRevokedTokensAndUnknownPropertiesAreRejected(): void

@@ -18,8 +18,12 @@ def main(items_example: bool):
     assert not (source / "public/install.php").exists(), "Web installer belongs in the hosting archive."
     with tempfile.TemporaryDirectory(prefix="point-ci-") as directory:
         root = Path(directory).resolve()
-        for name in ("bin", "config", "database", "docs", "examples", "public", "routes", "src", "templates", "vendor"):
+        for name in ("bin", "config", "database", "docs", "examples", "lang", "public", "routes", "src", "templates", "vendor"):
             shutil.copytree(source / name, root / name)
+        french = root / "lang/fr"
+        french.mkdir()
+        (french / "locale.json").write_text(json.dumps({"name": "French", "direction": "ltr"}), encoding="utf-8")
+        (french / "messages.json").write_text(json.dumps({"welcome.title": "Bienvenue"}), encoding="utf-8")
         shutil.copyfile(source / ".env.example", root / ".env.example")
 
         with socket.socket() as listener:
@@ -33,6 +37,7 @@ def main(items_example: bool):
         env["APP_URL"] = "http://" + host
         env["API_DOCS_ENABLED"] = "true"
         env["API_ITEMS_EXAMPLE"] = "true" if items_example else "false"
+        env["AUTH_ENABLED"] = "true" if items_example else "false"
         if items_example:
             env["APP_NAME"] = "Point Application"
         subprocess.run(["php", "bin/console", "app:setup"], check=True, cwd=root, env=env)
@@ -75,6 +80,15 @@ def main(items_example: bool):
                     raise RuntimeError("PHP HTTP server did not start.")
                 status, page = request("/")
                 assert status == 200 and b"<h1>Welcome</h1>" in page and b"The application is running." in page
+                status, page = request("/", headers={"Accept-Language": "en;q=0.2, ro-RO;q=0.9"})
+                assert status == 200 and b'<html lang="ro" dir="ltr">' in page and b"<h1>Bun venit</h1>" in page
+                status, page = request("/", headers={"Accept-Language": "fr-CA, en;q=0.5"})
+                assert status == 200 and b'<html lang="fr" dir="ltr">' in page and b"<h1>Bienvenue</h1>" in page
+                assert b"The application is running." in page
+                status, page = request("/", headers={"Accept-Language": "ro;q=0, es"})
+                assert status == 200 and b'<html lang="en" dir="ltr">' in page
+                status, page = request("/?lang=fr", headers={"Accept-Language": "ro"})
+                assert status == 200 and b"<h1>Bienvenue</h1>" in page
                 status, content = request("/api/v1/health")
                 assert status == 200 and json.loads(content) == {"status": "ok"}
                 assert request("/api/v1/items")[0] == (401 if items_example else 404)
@@ -84,6 +98,13 @@ def main(items_example: bool):
                 assert request('/api/docs')[0] == 302
                 assert request("/", "wrong.example")[0] == 400
                 if items_example:
+                    status, page = request("/login", headers={"Accept-Language": "ro"})
+                    assert status == 200 and b"<h1>Autentificare</h1>" in page
+                    status, page = request("/forgot-password", headers={"Accept-Language": "ro"})
+                    assert status == 200 and b"Solicit" in page and b"Trimite codul" in page
+                    status, page = request("/login?lang=ro", headers={"Accept-Language": "en"})
+                    assert status == 200 and b'action="/login?lang=ro"' in page
+                    assert b'href="/register?lang=ro"' in page
                     cli = ["php", "examples/items/console.php"]
                     token = subprocess.check_output(cli + ["api:token:create", "ci", "write"], cwd=root, env=env).strip()
                     headers = {"Authorization": "Bearer " + token.decode("ascii"), "Content-Type": "application/json"}

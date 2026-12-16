@@ -39,6 +39,21 @@ $expect = static function (bool $test): void {
     }
 };
 $expect((int) $db->query('SELECT MAX(version) FROM point_migrations')->fetchColumn() === 5);
+// Simulate damaged history without changing the actual migration records.
+$db->exec('CREATE TEMPORARY TABLE point_migrations (version INT PRIMARY KEY) ENGINE=InnoDB');
+try {
+    $db->exec('INSERT INTO point_migrations VALUES (3), (5)');
+    try {
+        Database::migrate($db, $root);
+        $expect(false);
+    } catch (RuntimeException $exception) {
+        $expect($exception->getMessage() === 'MySQL migration history has a gap.');
+    }
+    $db->exec('INSERT INTO point_migrations VALUES (1), (2), (4)');
+    Database::migrate($db, $root);
+} finally {
+    $db->exec('DROP TEMPORARY TABLE point_migrations');
+}
 $expect((int) $db->query(
     "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('items', 'api_tokens')"
 )->fetchColumn() === 0);
@@ -73,6 +88,10 @@ $id = (string) json_decode((string) $created->getBody(), true, flags: JSON_THROW
 $request = $request->withMethod('PATCH');
 $request->getBody()->rewind();
 $expect($items($request, new Response(), ['id' => $id])->getStatusCode() === 200);
+
+$delete = $create('DELETE', '/api/v1/items/' . $id);
+$expect($items($delete, new Response(), ['id' => $id])->getStatusCode() === 204);
+$expect($items($delete, new Response(), ['id' => $id])->getStatusCode() === 404);
 
 $email = bin2hex(random_bytes(8)) . '@example.invalid';
 $db->prepare('INSERT INTO users (id, email, password) VALUES (?, ?, ?)')

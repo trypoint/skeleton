@@ -21,6 +21,62 @@ jobs:
       - run: composer check-platform-reqs
       - run: composer check
       - run: python tools/ci-http-smoke.py
+  sql:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { driver: mysql, image: 'mysql:8.4' }
+          - { driver: mariadb, image: 'mariadb:11.4' }
+    services:
+      db:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: point_scratch
+          MYSQL_USER: point_probe
+          MYSQL_PASSWORD: disposable-test-only
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 || mariadb-admin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_mysql, pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: php tools/verify-mysql.php "$DB_PORT" "$DB_DRIVER"
+        env:
+          DB_PORT: ${{ job.services.db.ports[3306] }}
+          DB_DRIVER: ${{ matrix.driver }}
+          POINT_TEST_MYSQL_PASSWORD: disposable-test-only
+  distribution:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite, zip
+          coverage: none
+      - run: composer install --no-dev --no-interaction --prefer-dist
+      - run: php tools/distribution.php vendor
+      - run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          php ../tools/verify-archive.php point-skeleton-source.zip
+          php ../tools/verify-archive.php point-skeleton-hosting.zip
+      - run: python3 tools/verify-hosting.py dist/point-skeleton-hosting.zip
+      - run: sudo apt-get update && sudo apt-get install -y apache2 nginx php8.5-cgi
+      - run: |
+          archive=dist/point-skeleton-hosting.zip
+          python3 tools/verify-apache.py "$archive" /usr/sbin/apache2 /usr/bin/openssl "$(command -v php)" /usr/bin/php-cgi8.5
+          python3 tools/verify-nginx.py "$archive" /usr/bin/openssl /usr/sbin/nginx /usr/bin/php-cgi8.5
   secret-scan:
     runs-on: ubuntu-latest
     steps:

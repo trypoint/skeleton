@@ -1,4 +1,4 @@
-"""Run isolated HTTPS smoke tests with Nginx and PHP-CGI on Windows."""
+"""Run isolated HTTPS smoke tests with Nginx and PHP-CGI on Windows or Ubuntu."""
 
 import http.client
 import os
@@ -51,6 +51,7 @@ def verify_archive(root, archive, openssl, nginx, cgi):
         parent = root / layout
         private = parent / "application"
         with zipfile.ZipFile(archive) as bundle:
+            browser = "optional/point-installer/src/Installer.php" in bundle.namelist()
             bundle.extractall(private)
         public = private / "public" if layout == "configurable" else parent / "public_html"
         if layout == "fixed":
@@ -58,6 +59,7 @@ def verify_archive(root, archive, openssl, nginx, cgi):
         (private / ".env").write_text(f"APP_ENV=production\nAPP_URL=https://{host}\nAPP_KEY={secrets.token_hex(32)}\nWEB_ENABLED=true\nAPI_ENABLED=true\n")
         secret = secrets.token_hex(32)
         (private / "installer-authorization").write_text(f"{int(time.time()) + 180}:{secret}", encoding="ascii")
+        (private / "storage").mkdir(exist_ok=True)
         credentials[layout] = (private, secret)
         locations.append(f"""
         location = /{layout}/install.php {{
@@ -66,6 +68,7 @@ def verify_archive(root, archive, openssl, nginx, cgi):
           fastcgi_param DOCUMENT_ROOT "{public.as_posix()}";
           fastcgi_param HTTPS $https;
           fastcgi_param POINT_APP_ROOT "{private.as_posix()}";
+          fastcgi_param POINT_INSTALL_SECRET "{secret}";
           fastcgi_pass 127.0.0.1:{worker};
           client_max_body_size 8k;
         }}""")
@@ -81,6 +84,8 @@ def verify_archive(root, archive, openssl, nginx, cgi):
     (root / "temp").mkdir()
     conf = root / "nginx.conf"
     stock = Path(nginx).resolve().parent / "conf/fastcgi_params"
+    if os.name != "nt":
+        stock = Path("/etc/nginx/fastcgi_params")
     # Set DOCUMENT_ROOT and HTTPS explicitly once, with no forwarded headers read by PHP.
     params = "\n".join(line for line in stock.read_text().splitlines()
                        if not re.search(r"fastcgi_param\s+(?:DOCUMENT_ROOT|HTTPS)\s", line))
@@ -123,6 +128,14 @@ def verify_archive(root, archive, openssl, nginx, cgi):
                         connection.close()
                         connection = http.client.HTTPSConnection("localhost", tls_port, context=context, timeout=20)
                         assert request(connection, endpoint, Host="wrong.example")[0] == 404
+                        if not browser:
+                            headers = {"Authorization": f"Bearer {secret}"}
+                            assert request(connection, endpoint, {}, **headers)[0] == 200
+                            assert (private / "storage/database/app.sqlite").is_file()
+                            assert request(connection, endpoint, {}, **headers)[0] == 404
+                            connection.close()
+                            print(f"Validated HTTPS bearer setup: {layout}")
+                            continue
                         status, body, cookie = request(connection, endpoint)
                         assert status == 200, (status, body)
                         assert all(flag in cookie.lower() for flag in ("secure", "httponly", "samesite=strict"))
@@ -152,7 +165,10 @@ def verify_archive(root, archive, openssl, nginx, cgi):
                     try:
                         server.wait(timeout=10)
                     except subprocess.TimeoutExpired:
-                        subprocess.run(["taskkill.exe", "/PID", str(server.pid), "/T", "/F"], check=True)
+                        if os.name == "nt":
+                            subprocess.run(["taskkill.exe", "/PID", str(server.pid), "/T", "/F"], check=True)
+                        else:
+                            server.kill()
                         server.wait(timeout=10)
         finally:
             php.terminate()

@@ -4,6 +4,7 @@
 declare(strict_types=1);
 
 use App\Config;
+use App\I18n\Catalog;
 use App\Infrastructure\Database;
 use App\Installer\Setup;
 use Symfony\Component\Console\Application;
@@ -45,6 +46,26 @@ $app->register('db:migrate')->setCode(static function (InputInterface $input, Ou
     Database::migrate(Database::connect($config), $root, $config->itemsExample());
     $output->writeln('Migrations complete.');
     return Command::SUCCESS;
+});
+$app->register('i18n:check')->setCode(static function (InputInterface $input, OutputInterface $output) use ($root): int {
+    try {
+        $catalog = new Catalog($root . '/lang', Config::environmentValues($root)['APP_LOCALE'] ?? 'en');
+        ['errors' => $errors, 'missing' => $missing] = $catalog->check();
+    } catch (\RuntimeException | \JsonException $exception) {
+        $output->writeln($exception->getMessage(), OutputInterface::OUTPUT_RAW);
+        return Command::FAILURE;
+    }
+
+    foreach ($missing as $message) {
+        $output->writeln("Fallback used for $message", OutputInterface::OUTPUT_RAW);
+    }
+    foreach ($errors as $error) {
+        $output->writeln($error, OutputInterface::OUTPUT_RAW);
+    }
+    if ($errors === []) {
+        $output->writeln('Language catalogs are valid.');
+    }
+    return $errors === [] ? Command::SUCCESS : Command::FAILURE;
 });
 $app->register('serve')->setCode(static function (InputInterface $input, OutputInterface $output) use ($root): int {
     $config = Config::load($root);
